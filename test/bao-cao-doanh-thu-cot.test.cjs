@@ -115,6 +115,22 @@ function check(ten, dk, them) {
     /W_TONG = \{ minWidth: '2\d\dpx', whiteSpace: 'nowrap' \}/.test(ngay) && /style=\{W_TONG\}>\{nhanTong\} \(VND\)/.test(ngay) && /whiteSpace: 'nowrap' \}\}>\s*\{fmt\(row\.totalRevenue\)\} ₫/.test(ngay) &&
     /minWidth: '2\d\dpx', whiteSpace: 'nowrap' \}\}>DT thuần/.test(sale) && /whiteSpace: 'nowrap' \}\}>\s*\{dtSaleTotals\.totalRevenue/.test(sale));
 
+  // 28/11/2026: bảng rộng hơn màn hình -> cố định Mã Client · Client · SALE · Tổng lũy kế khi kéo ngang.
+  const css = fs.readFileSync(path.join(ROOT, 'src', 'index.css'), 'utf8');
+  const hook = SRC('hooks/useStickyCols.js');
+  check('DT Tháng / DT Ngày: bảng gắn sticky-cols + ref useStickyCols(4); 4 cột đầu đúng thứ tự Mã Client, Client, SALE, Tổng lũy kế',
+    [thang, ngay].every((s) => /<table className="custom-table sticky-cols" ref=\{stickyRef\}>/.test(s) && /const stickyRef = useStickyCols\(4\)/.test(s) &&
+      s.indexOf('col="clientCode"') < s.indexOf('col="clientName"') && s.indexOf('col="clientName"') < s.indexOf('col="sale"') && s.indexOf('col="sale"') < s.indexOf('col="totalRevenue"')));
+  check('hook đo bề rộng thật của ô tiêu đề + KHUNG bảng (ResizeObserver), ghi --sc-N, --sc-m4, data-sticky full/narrow/first; callback ref ngắt observer khi bảng bị gỡ',
+    /getBoundingClientRect\(\)\.width/.test(hook) && /'--sc-' \+ \(i \+ 1\)/.test(hook) && /--sc-m4/.test(hook) && /new ResizeObserver\(measure\)/.test(hook) && /ro\.observe\(khung\)/.test(hook) &&
+    /'full'/.test(hook) && /'narrow'/.test(hook) && /'first'/.test(hook) && /table\.dataset\.sticky = kieu/.test(hook) && /disconnect\(\)/.test(hook) && /useCallback/.test(hook));
+  check('CSS: Mã Client luôn dính; narrow dính thêm Tổng lũy kế (left --sc-m4); full dính cả 4; ô dính nền đặc; tiêu đề cột dính (z 30) thắng quy tắc dính theo kiểu',
+    /\[data-sticky="narrow"\] tr > :nth-child\(4\) \{ left: var\(--sc-m4/.test(css) && /\[data-sticky="full"\] tr > :nth-child\(4\) \{ left: var\(--sc-4/.test(css) &&
+    /\[data-sticky="full"\] tr > :nth-child\(-n\+4\) \{\s*position: sticky;\s*z-index: 10;\s*background: var\(--bg-card\)/.test(css) &&
+    /\.sticky-cols\[data-sticky\] thead th:nth-child\(-n\+4\) \{ z-index: 30; background: var\(--th-bg\)/.test(css) && /\.sticky-cols\[data-sticky\] tr\.top-summary-row > td:nth-child\(-n\+4\) \{ z-index: 22/.test(css));
+  check('dòng TỔNG CỘNG dính đúng dưới tiêu đề theo chiều cao đo được (--sc-top), không còn bị tiêu đề 2 dòng che',
+    /'--sc-top', table\.tHead\.getBoundingClientRect\(\)\.height/.test(hook) && /\.sticky-cols\[data-sticky\] tr\.top-summary-row > td \{ top: var\(--sc-top, 38px\)/.test(css));
+
   console.log(`\n${pass} đạt, ${fail} lỗi`);
   process.exit(fail ? 1 : 0);
 })();

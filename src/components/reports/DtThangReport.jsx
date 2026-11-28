@@ -11,6 +11,7 @@ import { useTableSort } from '../../hooks/useTableSort';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useOnSettingChange } from '../../hooks/useSetting';
 import { useEnsureYears } from '../../hooks/useEnsureYears';
+import { useStickyCols } from '../../hooks/useStickyCols';
 
 // Cột sắp xếp được (Đợt 2 / mục 3). `pct` = % biến động so với kỳ đối chiếu (rỗng nếu chưa có số liệu đối chiếu -> luôn nằm cuối).
 // Các cột tháng / tuần (khoá 'c:<tháng|tuần>') được thêm động theo kiểu xem đang chọn.
@@ -31,6 +32,7 @@ const W_MA = { minWidth: '140px', whiteSpace: 'nowrap' }, W_TEN = { minWidth: '2
 // compared September against July, and January would never have reached December.
 
 export default function DtThangReport({ transactions, txYears, salesList, canFilterAllSales, viewMode, baselines2025, macDinhNam, macDinhSale }) {
+  const stickyRef = useStickyCols(4); // cố định Mã Client · Client · SALE · Tổng lũy kế khi kéo ngang (28/11/2026)
   const toast = useToast();
   const [exporting, setExporting] = useState(false);
   // Bộ lọc nhớ qua F5 (Đợt 2 / mục 9); giá trị đã nhớ mà không còn trong dữ liệu thì rơi về mặc định.
@@ -276,7 +278,7 @@ export default function DtThangReport({ transactions, txYears, salesList, canFil
       <TableState loading={carga.dangTai} error={carga.loi} onRetry={carga.retry} loadingLabel={carga.nhan} errorPrefix="Không tải được doanh thu năm cũ" isEmpty={dtThangRows.length === 0} emptyText="Không có doanh thu nào khớp với bộ lọc đang chọn.">
       {viewMode === 'table' ? (
         <div className="table-container animate-fade-in" style={{ maxHeight: '560px', overflowY: 'auto' }}>
-          <table className="custom-table">
+          <table className="custom-table sticky-cols" ref={stickyRef}>
             <thead>
               <tr>
                 <SortableTh col="clientCode" sort={sort} onSort={onSort} style={W_MA}>Mã Client</SortableTh>

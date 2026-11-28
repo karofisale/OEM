@@ -10,6 +10,7 @@ import { useTableSort } from '../../hooks/useTableSort';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useEnsureYears } from '../../hooks/useEnsureYears';
 import { useDefaultPageSize, useOnSettingChange } from '../../hooks/useSetting';
+import { useStickyCols } from '../../hooks/useStickyCols';
 
 // Cỡ trang mặc định của màn này; Cài đặt cá nhân (st.pageSize) nếu đã chọn thì thắng.
 const PAGE_SIZE_MAC_DINH = 50;
@@ -34,6 +35,7 @@ const sMono = { textAlign: 'right', fontFamily: "'JetBrains Mono', monospace", f
  * tuần đó và Tổng lũy kế là của tuần đó.
  */
 export default function DtNgayReport({ transactions, txYears, salesList, canFilterAllSales, viewMode, macDinhNam, macDinhSale }) {
+  const stickyRef = useStickyCols(4); // cố định Mã Client · Client · SALE · Tổng lũy kế khi kéo ngang (28/11/2026)
   const PAGE_SIZE = useDefaultPageSize(PAGE_SIZE_MAC_DINH);
   // Bộ lọc nhớ qua F5 (Đợt 2 / mục 9); giá trị đã nhớ mà không còn trong dữ liệu thì rơi về mặc định.
   const [saleRaw, setNgayFilterSale] = usePersistentState('rpt.ngay.sale', null);   // null = chưa chọn -> theo Cài đặt cá nhân (st.reportSale)
@@ -134,7 +136,7 @@ export default function DtNgayReport({ transactions, txYears, salesList, canFilt
       <TableState loading={carga.dangTai} error={carga.loi} onRetry={carga.retry} loadingLabel={carga.nhan} errorPrefix="Không tải được doanh thu năm cũ" isEmpty={dtNgayRows.length === 0} emptyText="Không có phát sinh doanh thu nào khớp với bộ lọc đang chọn.">
       {viewMode === 'table' ? (
         <div className="table-container animate-fade-in" style={{ maxHeight: '560px', overflowY: 'auto' }}>
-          <table className="custom-table">
+          <table className="custom-table sticky-cols" ref={stickyRef}>
             <thead>
               <tr>
                 <SortableTh col="clientCode" sort={sort} onSort={onSort} style={W_MA}>Mã Client</SortableTh>

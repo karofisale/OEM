@@ -562,6 +562,37 @@ body {
   border-bottom: 1px solid var(--border-color);
 }
 
+/* Cột dính khi kéo ngang (28/11/2026, Báo cáo doanh thu DT Tháng / DT Ngày). Hook useStickyCols đo bảng và ghi --sc-* +
+   data-sticky theo bề rộng KHUNG bảng: full = dính Mã Client · Client · SALE · Tổng lũy kế; narrow = chỉ Mã Client + Tổng lũy kế
+   (Client / SALE trượt xuống dưới cột Tổng); first = chỉ Mã Client (khung hẹp như điện thoại).
+   Ô dính cần nền đặc, không thì số các cột ngày trượt qua sẽ lộ ra. Tầng: ô thân dính trái 10 < dòng tổng 20 < dòng tổng
+   ở cột dính 22 < tiêu đề 25 < tiêu đề ở cột dính 30 (ô góc vừa dính trên vừa dính trái phải nằm trên tất cả). */
+.custom-table.sticky-cols tr > :nth-child(1),
+.custom-table.sticky-cols[data-sticky="narrow"] tr > :nth-child(4),
+.custom-table.sticky-cols[data-sticky="full"] tr > :nth-child(-n+4) {
+  position: sticky;
+  z-index: 10;
+  background: var(--bg-card);
+}
+.custom-table.sticky-cols tr > :nth-child(1) { left: 0; }
+.custom-table.sticky-cols[data-sticky="full"] tr > :nth-child(2) { left: var(--sc-2, 0px); }
+.custom-table.sticky-cols[data-sticky="full"] tr > :nth-child(3) { left: var(--sc-3, 0px); }
+.custom-table.sticky-cols[data-sticky="full"] tr > :nth-child(4) { left: var(--sc-4, 0px); }
+.custom-table.sticky-cols[data-sticky="narrow"] tr > :nth-child(4) { left: var(--sc-m4, 0px); }
+/* Vạch + bóng mép phải của cột dính cuối cùng (border không dùng được: bảng border-collapse thì đường kẻ không đi theo ô dính). */
+.custom-table.sticky-cols[data-sticky="first"] tr > :nth-child(1),
+.custom-table.sticky-cols[data-sticky="narrow"] tr > :nth-child(4),
+.custom-table.sticky-cols[data-sticky="full"] tr > :nth-child(4) {
+  box-shadow: inset -1px 0 0 var(--border-color), 4px 0 6px -4px rgba(15, 23, 42, 0.18);
+}
+.custom-table.sticky-cols[data-sticky] tr:hover > td:nth-child(-n+4) { background: var(--row-hover); }
+.custom-table.sticky-cols[data-sticky] tr.sale-subtotal-row > td:nth-child(-n+4) { background: var(--summary-row-bg); }
+.custom-table.sticky-cols[data-sticky] tr.top-summary-row > td:nth-child(-n+4) { z-index: 22; }
+/* [data-sticky] trong 4 bộ chọn dưới để thắng độ ưu tiên của các quy tắc dính theo kiểu ở trên (vd tiêu đề Tổng bị đè z 10 + nền thân). */
+.custom-table.sticky-cols[data-sticky] thead th:nth-child(-n+4) { z-index: 30; background: var(--th-bg); }
+/* Dòng tổng dính đúng dưới tiêu đề theo chiều cao đo được (tiêu đề cột ngày / tuần 2 dòng cao hơn 38px); thắng cả quy tắc "Gọn" bên dưới. */
+.custom-table.sticky-cols[data-sticky] tr.top-summary-row > td { top: var(--sc-top, 38px); }
+
 /* Mật độ bảng "Gọn" (Cài đặt cá nhân st.density = compact; class gắn lên <html> bởi hooks/useSetting.js#useApplyDensity).
    Chỉ thu hẹp đệm của tiêu đề + ô; cỡ chữ giữ nguyên để không làm khó đọc. Dòng tổng dính (top-summary-row) dính ngay dưới
    tiêu đề nên `top` phải theo chiều cao tiêu đề mới. */
