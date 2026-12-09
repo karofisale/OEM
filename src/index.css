@@ -593,6 +593,30 @@ body {
 /* Dòng tổng dính đúng dưới tiêu đề theo chiều cao đo được (tiêu đề cột ngày / tuần 2 dòng cao hơn 38px); thắng cả quy tắc "Gọn" bên dưới. */
 .custom-table.sticky-cols[data-sticky] tr.top-summary-row > td { top: var(--sc-top, 38px); }
 
+/* Biến thể 7 cột (09/12/2026, Kế hoạch kinh doanh › Xem kế hoạch: Tháng · Search Code · Khách hàng · SALE · Plan KPI · Plan update · Done).
+   useStickyCols(7, { hep: [0, 1, 6] }): full = dính cả 7 (quy tắc 4 cột ở trên lo cột 1–4, ở đây thêm 5–7);
+   hep = khung hẹp, chỉ Tháng · Search Code · Done; first = chỉ Tháng. */
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(-n+7),
+.custom-table.sticky-cols.sc7[data-sticky="hep"] tr > :nth-child(2),
+.custom-table.sticky-cols.sc7[data-sticky="hep"] tr > :nth-child(7) {
+  position: sticky;
+  z-index: 10;
+  background: var(--bg-card);
+}
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(5) { left: var(--sc-5, 0px); }
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(6) { left: var(--sc-6, 0px); }
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(7) { left: var(--sc-7, 0px); }
+.custom-table.sticky-cols.sc7[data-sticky="hep"] tr > :nth-child(2) { left: var(--sc-h2, 0px); }
+.custom-table.sticky-cols.sc7[data-sticky="hep"] tr > :nth-child(7) { left: var(--sc-h7, 0px); }
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(4) { box-shadow: none; }
+.custom-table.sticky-cols.sc7[data-sticky="full"] tr > :nth-child(7),
+.custom-table.sticky-cols.sc7[data-sticky="hep"] tr > :nth-child(7) {
+  box-shadow: inset -1px 0 0 var(--border-color), 4px 0 6px -4px rgba(15, 23, 42, 0.18);
+}
+.custom-table.sticky-cols.sc7[data-sticky] tr:hover > td:nth-child(-n+7) { background: var(--row-hover); }
+.custom-table.sticky-cols.sc7[data-sticky] tr.top-summary-row > td:nth-child(-n+7) { z-index: 22; }
+.custom-table.sticky-cols.sc7[data-sticky] thead th:nth-child(-n+7) { z-index: 30; background: var(--th-bg); }
+
 /* Mật độ bảng "Gọn" (Cài đặt cá nhân st.density = compact; class gắn lên <html> bởi hooks/useSetting.js#useApplyDensity).
    Chỉ thu hẹp đệm của tiêu đề + ô; cỡ chữ giữ nguyên để không làm khó đọc. Dòng tổng dính (top-summary-row) dính ngay dưới
    tiêu đề nên `top` phải theo chiều cao tiêu đề mới. */

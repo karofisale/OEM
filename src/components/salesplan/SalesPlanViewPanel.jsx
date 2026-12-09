@@ -11,6 +11,7 @@ import { canSeeAllSales } from '../../utils/roles';
 import { doneMoiThang, dtCuaThang, doneDong } from '../../utils/salesPlan';
 
 import { useDefaultPageSize } from '../../hooks/useSetting';
+import { useStickyCols } from '../../hooks/useStickyCols';
 
 // Cỡ trang mặc định của màn này; Cài đặt cá nhân (st.pageSize) nếu đã chọn thì thắng.
 const PAGE_SIZE_MAC_DINH = 25;
@@ -24,6 +25,8 @@ const TUAN = ['w1', 'w2', 'w3', 'w4', 'w5'];
 // month (now a real per-row field) and, for Admin/Creator/Leader, by Sale.
 export default function SalesPlanViewPanel({ plans, transactions, activeUser }) {
   const PAGE_SIZE = useDefaultPageSize(PAGE_SIZE_MAC_DINH);
+  // 09/12/2026: cố định Tháng → Done khi kéo ngang (Chênh / Tuần / Note trượt dưới). Khung hẹp: chỉ Tháng · Search Code · Done.
+  const stickyRef = useStickyCols(7, { hep: [0, 1, 6], tyLe: 0.75 });
   const canFilterAllSales = canSeeAllSales(activeUser.role);
   const monthsList = useMemo(() => {
     const set = new Set(plans.map(p => p.month).filter(Boolean));
@@ -107,7 +110,7 @@ export default function SalesPlanViewPanel({ plans, transactions, activeUser }) 
 
       <TableState isEmpty={filteredPlans.length === 0} emptyText="Không có kế hoạch nào khớp với bộ lọc đang chọn.">
       <div className="table-container animate-fade-in" style={{ maxHeight: '600px', overflowY: 'auto' }}>
-        <table className="custom-table">
+        <table className="custom-table sticky-cols sc7" ref={stickyRef}>
           <thead>
             <tr>
               <SortableTh col="month" sort={sort} onSort={onSort} style={{ width: '110px' }}>Tháng</SortableTh>
@@ -125,7 +128,11 @@ export default function SalesPlanViewPanel({ plans, transactions, activeUser }) 
           </thead>
           <tbody>
             <tr className="top-summary-row">
-              <td colSpan={4} style={{ color: 'var(--karofi-navy)', fontWeight: 900 }}>Σ TỔNG CỘNG</td>
+              {/* 4 ô riêng (không colSpan): cột dính đếm ô theo thứ tự, ô gộp làm lệch vị trí dính của Plan KPI → Done. */}
+              <td style={{ color: 'var(--karofi-navy)', fontWeight: 900, whiteSpace: 'nowrap' }}>Σ TỔNG</td>
+              <td />
+              <td style={{ color: 'var(--text-dim)', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>{filteredPlans.length.toLocaleString('vi-VN')} kế hoạch</td>
+              <td />
               <td style={{ textAlign: 'right', color: 'var(--karofi-navy)', fontFamily: "'JetBrains Mono', monospace", fontWeight: 900 }}>{fmt(totals.planKpi)}</td>
               <td style={{ textAlign: 'right', color: 'var(--karofi-navy)', fontFamily: "'JetBrains Mono', monospace", fontWeight: 900 }}>{fmt(totals.planUpdate)}</td>
               <td style={{ textAlign: 'right', color: 'var(--accent-emerald-text)', fontFamily: "'JetBrains Mono', monospace", fontWeight: 900 }}>{fmt(totals.done)}</td>

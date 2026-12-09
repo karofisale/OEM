@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { TrendingUp, Download, RefreshCw } from 'lucide-react';
+import { TrendingUp, Download, RefreshCw, Search, X } from 'lucide-react';
 import * as api from '../../services/api';
 import Pagination, { usePagedSlice } from '../Pagination';
 import SortableTh from '../SortableTh';
@@ -7,6 +7,8 @@ import TableState from '../TableState';
 import { useToast } from '../ToastProvider';
 import { vnDateSlug } from '../../utils/vnDate';
 import { useTableSort } from '../../hooks/useTableSort';
+import { useDebouncedValue } from '../../hooks/useDebouncedValue';
+import { chuanTim, khopBatKy } from '../../utils/searchText';
 
 import { useDefaultPageSize } from '../../hooks/useSetting';
 
@@ -26,6 +28,9 @@ export default function SopViewPanel({ token, refreshTick }) {
   const [loadError, setLoadError] = useState('');
   const [page, setPage] = useState(1);
   const [isExporting, setIsExporting] = useState(false);
+  // 09/12/2026: tìm theo mã / tên để xem theo sản phẩm. Thẻ doanh thu + dòng tổng theo đúng các mã đang lọc.
+  const [searchTerm, setSearchTerm] = useState('');
+  const q = chuanTim(useDebouncedValue(searchTerm));
 
   const fetchView = async () => {
     setIsLoading(true);
@@ -48,13 +53,14 @@ export default function SopViewPanel({ token, refreshTick }) {
     { key: 'sku' }, { key: 'name' }, { key: 'price', type: 'number' },
     ...monthLabels.map((_, i) => ({ key: 'sl' + i, type: 'number', get: (r) => r.sl[i] }))
   ], [monthLabels]);
-  const { rows: sortedRows, sort, onSort } = useTableSort(rows, cols);
+  const shownRows = useMemo(() => (q ? rows.filter((r) => khopBatKy(q, r.sku, r.name)) : rows), [rows, q]);
+  const { rows: sortedRows, sort, onSort } = useTableSort(shownRows, cols);
   const { safePage, pageItems: pagedRows } = usePagedSlice(sortedRows, page, PAGE_SIZE);
 
   // SUMPRODUCT(SL x Giá bán) per month, over the FULL set — not just the visible page.
   const revenueByMonth = useMemo(() => {
-    return monthLabels.map((_, i) => rows.reduce((sum, r) => sum + (r.sl[i] || 0) * (r.price || 0), 0));
-  }, [rows, monthLabels]);
+    return monthLabels.map((_, i) => shownRows.reduce((sum, r) => sum + (r.sl[i] || 0) * (r.price || 0), 0));
+  }, [shownRows, monthLabels]);
 
   // Generic export while waiting on the real MRP/SAP upload template — same
   // columns as the on-screen table, one row per SKU.
@@ -108,16 +114,40 @@ export default function SopViewPanel({ token, refreshTick }) {
             <div style={{ fontSize: '1.05rem', fontWeight: 800, color: 'var(--karofi-navy)', fontFamily: "'JetBrains Mono', monospace", marginTop: '4px' }}>
               {fmtMoney(revenueByMonth[i])}
             </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Doanh thu dự kiến</div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Doanh thu dự kiến{q ? ' (mã đang lọc)' : ''}</div>
           </div>
         ))}
       </div>
 
       <div className="glass-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{rows.length.toLocaleString('vi-VN')} mã SKU trong kế hoạch hiện hành.</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap', flex: 1, minWidth: '260px' }}>
+          <div style={{ position: 'relative', flex: 1, minWidth: '240px', maxWidth: '420px' }}>
+            <Search size={16} color="var(--text-dim)" style={{ position: 'absolute', left: '11px', top: '50%', transform: 'translateY(-50%)' }} />
+            <input
+              type="text"
+              className="input-field"
+              style={{ paddingLeft: '34px', paddingRight: searchTerm ? '32px' : undefined }}
+              placeholder="Tìm theo mã SKU hoặc tên sản phẩm…"
+              aria-label="Tìm sản phẩm trong SOP"
+              value={searchTerm}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(1); }}
+            />
+            {searchTerm && (
+              <button type="button" onClick={() => { setSearchTerm(''); setPage(1); }} aria-label="Xoá tìm kiếm" title="Xoá tìm kiếm"
+                style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 0, cursor: 'pointer', padding: '4px', display: 'flex', color: 'var(--text-dim)' }}>
+                <X size={15} />
+              </button>
+            )}
+          </div>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+            {q
+              ? `${shownRows.length.toLocaleString('vi-VN')} / ${rows.length.toLocaleString('vi-VN')} mã SKU khớp tìm kiếm.`
+              : `${rows.length.toLocaleString('vi-VN')} mã SKU trong kế hoạch hiện hành.`}
+          </span>
+        </div>
         <div style={{ display: 'flex', gap: '8px' }}>
           <button onClick={fetchView} className="btn btn-secondary btn-sm"><RefreshCw size={14} /> Tải lại</button>
-          <button onClick={handleExport} disabled={isExporting} className="btn btn-secondary btn-sm" title="Form xuất MRP/SAP chính thức sẽ được cập nhật sau">
+          <button onClick={handleExport} disabled={isExporting} className="btn btn-secondary btn-sm" title="Xuất toàn bộ kế hoạch (không theo ô tìm). Form xuất MRP/SAP chính thức sẽ được cập nhật sau">
             <Download size={14} /> Xuất Excel
           </button>
         </div>
@@ -137,14 +167,19 @@ export default function SopViewPanel({ token, refreshTick }) {
             {/* Dòng tổng: số lượng cả kế hoạch theo từng tháng (không chỉ trang đang xem). */}
             <tr className="top-summary-row">
               <td style={{ color: 'var(--karofi-navy)', fontWeight: 900 }}>Σ TỔNG</td>
-              <td style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>{rows.length.toLocaleString('vi-VN')} mã SKU</td>
+              <td style={{ color: 'var(--text-dim)', fontSize: '0.75rem' }}>{shownRows.length.toLocaleString('vi-VN')} mã SKU{q ? ' khớp tìm kiếm' : ''}</td>
               <td />
               {monthLabels.map((label, i) => (
                 <td key={label + i} style={{ textAlign: 'right', fontFamily: "'JetBrains Mono', monospace", fontWeight: 900, color: 'var(--karofi-navy)' }}>
-                  {fmtNum(rows.reduce((sum, r) => sum + (r.sl[i] || 0), 0))}
+                  {fmtNum(shownRows.reduce((sum, r) => sum + (r.sl[i] || 0), 0))}
                 </td>
               ))}
             </tr>
+            {!shownRows.length && (
+              <tr><td colSpan={3 + monthLabels.length} style={{ textAlign: 'center', color: 'var(--text-dim)', padding: '18px' }}>
+                Không có mã nào khớp “{searchTerm.trim()}”.
+              </td></tr>
+            )}
             {pagedRows.map(r => (
               <tr key={r.sku}>
                 <td className="code-font" style={{ fontWeight: 700, color: 'var(--cyan-text)', fontSize: '0.8rem' }}>{r.sku}</td>
@@ -161,7 +196,7 @@ export default function SopViewPanel({ token, refreshTick }) {
         </table>
       </div>
 
-      <Pagination page={safePage} pageSize={PAGE_SIZE} totalItems={rows.length} onPageChange={setPage} itemLabel="SKU" />
+      <Pagination page={safePage} pageSize={PAGE_SIZE} totalItems={shownRows.length} onPageChange={setPage} itemLabel="SKU" />
     </div>
   );
 }
